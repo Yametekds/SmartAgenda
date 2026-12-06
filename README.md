@@ -8,12 +8,11 @@
 
 🇪🇸 [Leer en español](README.es.md)
 
-A self-hosted, bilingual (ES/EN) task manager that turns a single free-form
-sentence — typed or spoken — into one or more calendar events, with a
-confirmation step before anything is saved or synced to Google Calendar.
-Built with Blazor Server, a custom natural-language parsing engine, and a
-fully local, offline speech-to-text pipeline (no paid APIs, no external AI
-services, no data leaving your own network).
+Self-hosted task manager in Spanish and English. You type or dictate one
+sentence and it creates one or more calendar events, with a review step
+before anything is saved or sent to Google Calendar. Built with Blazor
+Server, its own rule-based parser and a local speech-to-text pipeline: no
+paid APIs and no external services.
 
 <p align="center">
   <img src="screenshots/desktop-week.jpg" width="80%" alt="Weekly view, dark theme, Spanish UI" />
@@ -26,48 +25,39 @@ services, no data leaving your own network).
   <sub>Review-before-confirm step (left) · same app on mobile, installed as a PWA (right)</sub>
 </p>
 
-## Why this project is interesting
+## Overview
 
-- **Bilingual natural-language understanding without a paid NLP/AI API.**
-  Both the Spanish and English parsing engines are built from scratch with a
-  shared rule-based algorithm (date/time/weekday resolution, multi-event
-  segmentation, ambiguity detection) and language-specific vocabulary/regex
-  tables — not a wrapper around an LLM. Everything is interpreted
-  server-side in C#.
-- **Fully local, offline voice pipeline.** Audio is captured in the browser
-  with the raw Web Audio API (not the browser-only `SpeechRecognition` API,
-  which only works well in Chrome), uploaded to the server, filtered through
-  a voice-activity-detection model ([Silero VAD](https://github.com/snakers4/silero-vad),
-  via ONNX Runtime) and transcribed with [OpenAI Whisper](https://github.com/openai/whisper)
-  running locally ([Whisper.net](https://github.com/sandrohanea/whisper.net)).
-  No API key, no per-request cost, no audio ever leaves the server.
-- **Two-way Google Calendar sync** via OAuth2 — create, update, delete and
-  import events, with the local task list and Google Calendar kept in sync.
-- **Responsive, installable UI.** One Blazor component tree serves both the
-  desktop and mobile layouts; the app is a installable PWA (manifest +
-  service worker) so it behaves like a native app once added to the home
-  screen.
-- **Designed to be self-hosted at home**, not deployed to a cloud provider:
-  the goal is to run this on an always-on machine you already own (a
-  Raspberry Pi, an old laptop, a NAS, a desktop) and reach it securely from
-  anywhere through a private network layer ([Tailscale](https://tailscale.com),
-  currently) — rather than exposing a port to the public internet or paying
-  for hosting. See [Remote & mobile access](#remote--mobile-access) below.
-- **Real-time, interactive UI with no separate frontend build.** Blazor
-  Server renders and updates the UI over a persistent SignalR connection —
-  there's no React/Vue/webpack layer, the whole stack (UI + business logic)
-  is C#.
+- The Spanish and English parsers share one rule-based algorithm (dates,
+  times, weekdays, splitting a sentence into several events, spotting
+  ambiguous dates) with a vocabulary and regex table per language. It all
+  runs on the server in C#.
+- Voice is recorded with the Web Audio API, so it works in any modern
+  browser and not only in Chrome. The server filters silence with
+  [Silero VAD](https://github.com/snakers4/silero-vad) (ONNX Runtime) and
+  transcribes with [Whisper](https://github.com/openai/whisper) running
+  locally through [Whisper.net](https://github.com/sandrohanea/whisper.net).
+  The audio never leaves the server.
+- Two-way sync with Google Calendar over OAuth2: create, update, delete and
+  import events.
+- One Blazor component tree for desktop and mobile. It is also a PWA
+  (manifest and service worker), so it can be installed on the home screen.
+- Meant to run at home on a machine that is always on (a Raspberry Pi, an
+  old laptop, a NAS) and to be reached through
+  [Tailscale](https://tailscale.com) instead of opening a port or paying for
+  hosting. See [Remote & mobile access](#remote--mobile-access).
+- Blazor Server updates the UI over SignalR, so there is no separate
+  frontend build: UI and logic are all C#.
 
 ## Features
 
 - Write or dictate tasks in natural Spanish or English, including several
   events in a single sentence, with shared temporal context between them
   (e.g. "friday dentist at 7, and gym tomorrow at 6pm").
-- A preview/confirmation step before anything is created — ambiguous dates
+- A preview/confirmation step before anything is created: ambiguous dates
   (e.g. a bare number with no weekday/month to back it up) are flagged for
   review instead of silently guessed.
 - Voice dictation that auto-starts transcription and auto-stops recording
-  on silence — no extra clicks needed, and it works in any modern browser,
+  on silence, no extra clicks needed, and it works in any modern browser,
   not just Chrome.
 - A language switch (ES/EN) in the header that changes the UI, the parser's
   language, and Whisper's transcription language together, persisted per
@@ -167,7 +157,7 @@ The parser understands, in both languages:
 - Weekdays, `today`/`hoy`, `tomorrow`/`mañana`, `day after tomorrow`/`pasado
   mañana`, `this friday`/`este viernes`, `next monday`/`el próximo lunes`,
   `in 3 days`/`dentro de 3 días`.
-- Explicit dates: `october 2nd`, `the first`, `the 4th` — once a month is
+- Explicit dates: `october 2nd`, `the first`, `the 4th`, once a month is
   mentioned, later dates in the same sentence inherit it automatically.
 - Times as digits or words: `at 10`, `10am`, `at seven in the morning`,
   `at half past seven`, `at quarter to 8`, `a las 7 y media`, `a las 9
@@ -176,23 +166,23 @@ The parser understands, in both languages:
 - Dates that already passed this year (`January 5th` said in December) go
   to next year.
 - Duration with `for 1 hour`, `for 30 minutes` (defaults to 1 hour).
-- Several events separated by commas/"and" — each one is detected
+- Several events separated by commas/"and", each one is detected
   separately, unless the piece after the separator has no date/time of its
   own (then it's folded into the previous event's title).
 
 After typing or dictating, click **"Review events"**: the app shows a
 preview of what it understood (title, date, time and duration are all
 editable) before saving anything. Events flagged with ⚠️ didn't carry a
-clear date of their own — review those before confirming. Nothing is saved
+clear date of their own, review those before confirming. Nothing is saved
 or sent to Google Calendar until you click **"Confirm and create"**.
 
 > **Known limitation**: the parser is rule-based (no external AI, free, no
 > API keys), so a bare number that isn't a date (e.g. "buy 2 coffees") can
 > be misread as a day of the month. Always check the preview before
-> confirming — which is exactly why that step exists.
+> confirming, which is exactly why that step exists.
 
 Tasks are stored as one JSON file per exact date inside `Data/tareas/`, so
-every week — past or future — is independent.
+every week (past or future) is independent.
 
 ## Android app
 
@@ -239,7 +229,7 @@ file safe and out of the repository.
 
 The app always runs on one machine; your phone (or any other device) just
 connects to it. **The intended deployment is a small always-on home
-server** — a Raspberry Pi, an old laptop, a NAS, a spare desktop — so the
+server** (a Raspberry Pi, an old laptop, a NAS, a spare desktop) so the
 agenda is reachable 24/7 without needing your main PC to stay on. Right now
 it's being run and demoed from a development machine, reached securely over
 Tailscale; moving the same setup to a Raspberry Pi (.NET 9 runs natively on
@@ -266,7 +256,7 @@ machine).
 
 [Tailscale](https://tailscale.com) creates a private network between your
 own devices and gives your server a **real, automatically-trusted** HTTPS
-certificate (via Let's Encrypt) — your phone doesn't need to install or
+certificate (via Let's Encrypt), your phone doesn't need to install or
 trust anything manually, it just opens the URL like any other website.
 Free for personal use.
 
@@ -276,7 +266,7 @@ Free for personal use.
    ```powershell
    & "C:\Program Files\Tailscale\tailscale.exe" status
    ```
-   You'll see something like `my-server` — your full domain is
+   You'll see something like `my-server`, your full domain is
    `my-server.<your-tailnet>.ts.net` (also visible in the admin panel).
 4. Generate the certificate (once; Tailscale renews it automatically):
    ```powershell
@@ -291,13 +281,13 @@ Free for personal use.
 > **Note**: once the Tailscale certificate is active, `https://localhost`
 > stops validating (the certificate no longer lists "localhost" as a valid
 > domain). Always use your Tailscale URL, even when testing from the server
-> itself — thanks to Tailscale/MagicDNS it works there too.
+> itself, thanks to Tailscale/MagicDNS it works there too.
 
 ### Install it on your home screen (no URL to type every time)
 
 The app is an installable PWA: in Chrome (Android), open the Tailscale URL,
 tap **⋮** → **"Add to Home screen"**. That creates an icon that opens the
-app full-screen, no address bar and no URL to type — the target is fixed in
+app full-screen, no address bar and no URL to type, the target is fixed in
 `wwwroot/manifest.webmanifest`.
 
 ### Option B: self-signed certificate on your local Wi-Fi
@@ -312,7 +302,7 @@ on the **same Wi-Fi network** as the server.
    Creates `Data/dev-cert.pfx` (used by the server) and `Data/dev-cert.cer`
    (installed on the phone).
 
-2. **Allow the connection through Windows Firewall** — if the network is
+2. **Allow the connection through Windows Firewall**: if the network is
    marked "Public" (the default), the firewall blocks the phone's
    connection. Either:
    - Settings → Network & Internet → Wi-Fi → your network → Network
@@ -325,7 +315,7 @@ on the **same Wi-Fi network** as the server.
 
 3. **Start the app** (`dotnet run`).
 
-4. **Trust the certificate on the phone** — without this, the phone shows
+4. **Trust the certificate on the phone**: without this, the phone shows
    "not secure" and the microphone stays blocked. Transfer
    `Data/dev-cert.cer` to the phone and install it:
    - **Android**: Settings → Security → More security settings → Encryption
@@ -338,7 +328,7 @@ on the **same Wi-Fi network** as the server.
    IP with `ipconfig`, look for "IPv4 Address").
 
 > Neither certificate (Tailscale or self-signed) is committed to the
-> repository — both are in `.gitignore` because they include a private key.
+> repository, both are in `.gitignore` because they include a private key.
 
 ## Google Calendar setup
 
@@ -358,7 +348,7 @@ Cloud (free, for personal use only).
 1. Go to **APIs & Services → OAuth consent screen**.
 2. Choose **External** and fill in the app name and your email.
 3. Under "Test users", add your own Gmail account.
-4. Save — you don't need to publish it, test mode is enough for personal
+4. Save. You don't need to publish it, test mode is enough for personal
    use.
 
 ### 3. Create the credentials
@@ -431,45 +421,45 @@ event in your Google Calendar, no extra technical steps.
 
 The code is split in two projects: `SmartAgenda.Core/` holds everything shared with the upcoming Android app (components, services, models, styles, audio capture), and the root project is the web host (startup, HTTPS, access password, Google sign-in redirect).
 
-- `SmartAgenda.Core/Components/Pages/Home.razor` — main UI (text/voice input, event preview,
+- `SmartAgenda.Core/Components/Pages/Home.razor`: main UI (text/voice input, event preview,
   weekly view).
-- `SmartAgenda.Core/Services/ParserLenguajeNaturalService.cs` — the single natural-language
+- `SmartAgenda.Core/Services/ParserLenguajeNaturalService.cs`: the single natural-language
   interpretation point (text, and audio once transcribed): detects one or
   more events, explicit/relative dates, and shared temporal context between
   them, for both Spanish and English.
-- `SmartAgenda.Core/Services/LocalizationService.cs` — UI string translation (ES/EN) and the
+- `SmartAgenda.Core/Services/LocalizationService.cs`: UI string translation (ES/EN) and the
   single source of truth for the currently selected language.
-- `SmartAgenda.Core/Services/TareaStorageService.cs` — reads/writes tasks as JSON, one file
+- `SmartAgenda.Core/Services/TareaStorageService.cs`: reads/writes tasks as JSON, one file
   per exact date, plus each week's custom name.
-- `SmartAgenda.Core/Services/GoogleCalendarService.cs` — OAuth2 authentication (browser
+- `SmartAgenda.Core/Services/GoogleCalendarService.cs`: OAuth2 authentication (browser
   redirect to `/google/callback`) and reading/writing events in Google Calendar.
-- `SmartAgenda.Core/Services/Sincronizacion/` — two-way sync between this
+- `SmartAgenda.Core/Services/Sincronizacion/`: two-way sync between this
   device and Google Calendar (offline queue, deletions, most recent change wins).
-- `Services/AccesoService.cs` — access password for other devices and its
+- `Services/AccesoService.cs`: access password for other devices and its
   sign-in page (`/acceso`).
-- `SmartAgenda.Core/Services/DeteccionVozService.cs` — pre-filter that discards audio
+- `SmartAgenda.Core/Services/DeteccionVozService.cs`: pre-filter that discards audio
   without real speech (music, noise, silence) using Silero VAD, before
   calling Whisper.
-- `SmartAgenda.Core/Services/TranscripcionAudioService.cs` — transcribes recorded audio to
+- `SmartAgenda.Core/Services/TranscripcionAudioService.cs`: transcribes recorded audio to
   text with Whisper, running locally (downloads the model in the background
   on first run into `Data/modelo-voz/` and checks its SHA-256 hash).
-- `SmartAgenda.Core/Services/ModeloVoz.cs` — voice model settings (`Voz` section of
+- `SmartAgenda.Core/Services/ModeloVoz.cs`: voice model settings (`Voz` section of
   `appsettings.json`), model catalog with sizes and hashes, and the
   calendar vocabulary given to Whisper as context.
-- `SmartAgenda.Core/wwwroot/js/speech.js` — records audio in the browser (standard APIs,
+- `SmartAgenda.Core/wwwroot/js/speech.js`: records audio in the browser (standard APIs,
   supported everywhere) and streams it to .NET over the Blazor connection (no separate HTTP request, so it also works inside the Android app); the resulting
   text goes through the same flow as if it had been typed. Also detects
   silence to stop recording automatically.
-- `scripts/generar-certificado-lan.ps1` — generates the self-signed
+- `scripts/generar-certificado-lan.ps1`: generates the self-signed
   certificate for local Wi-Fi access (Option B above).
-- `Program.cs` — if a Tailscale or self-signed certificate exists in
+- `Program.cs`: if a Tailscale or self-signed certificate exists in
   `Data/`, configures Kestrel to listen on all network interfaces (not just
   `localhost`) with that certificate.
-- `wwwroot/manifest.webmanifest` + `wwwroot/service-worker.js` — make the
+- `wwwroot/manifest.webmanifest` + `wwwroot/service-worker.js`: make the
   app installable as a PWA ("Add to Home screen" on mobile).
-- `tests/SmartAgenda.Tests/` — xUnit tests for the parser (Spanish and
+- `tests/SmartAgenda.Tests/`: xUnit tests for the parser (Spanish and
   English) and for storage; GitHub Actions runs them on every push.
 
 ## License
 
-[MIT](LICENSE) — do whatever you want with it.
+[MIT](LICENSE): do whatever you want with it.
