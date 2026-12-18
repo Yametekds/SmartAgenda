@@ -3,7 +3,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Microsoft.ML.OnnxRuntime;
 using Whisper.net;
 using Whisper.net.Ggml;
 
@@ -117,7 +116,7 @@ public sealed class TranscripcionAudioService : IDisposable
             audioWav.Position = 0;
             return await _deteccionVoz.TieneVozAsync(LeerMuestrasWav(audioWav));
         }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or HttpRequestException or OnnxRuntimeException)
+        catch (Exception ex)
         {
             _logger.LogWarning(ex, "No se pudo ejecutar el filtro de voz; se transcribe sin él.");
             return true;

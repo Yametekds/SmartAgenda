@@ -1,0 +1,60 @@
+@* Se sirve sin haber entrado, así que no usa el diseño ni los recursos de la app. *@
+<!DOCTYPE html>
+<html lang="@(Ingles ? "en" : "es")">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#12181c" />
+    <title>Smart Agenda</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,700;8..144,900&display=swap" />
+    <style>
+        body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+               background: #12181c; color: #f2f2f0; font-family: "Roboto Flex", "Helvetica Neue", Arial, sans-serif; }
+        main { width: min(360px, calc(100% - 32px)); background: #1a2228; border: 1px solid #2c3840; border-radius: 14px; padding: 1.5rem; }
+        h1 { font-weight: 900; font-size: 1.4rem; margin: 0 0 0.25rem; }
+        h1 strong { color: #e40712; }
+        h2 { font-size: 1rem; margin: 1rem 0 0.4rem; }
+        p { color: #9aa5ab; font-size: 0.85rem; margin: 0 0 1rem; }
+        code { color: #c3bc9e; }
+        label { display: block; font-size: 0.8rem; margin-bottom: 0.3rem; }
+        input { box-sizing: border-box; width: 100%; padding: 0.6rem; border-radius: 4px; border: 1px solid #2c3840;
+                background: #212b32; color: #f2f2f0; font-size: 1rem; }
+        button { margin-top: 1rem; width: 100%; padding: 0.7rem; border: 0; border-radius: 4px; background: #e40712; color: #fff;
+                 font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; cursor: pointer; }
+        .error { color: #e40712; font-weight: 700; margin: 0.6rem 0 0; }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>Smart<strong>Agenda</strong></h1>
+        @if (Ingles)
+        {
+            <h2>Enter your password</h2>
+            <p>You'll find it in the <code>Data/acceso.pwd</code> file on the computer running Smart Agenda. You'll only need it once on this device.</p>
+        }
+        else
+        {
+            <h2>Introduce tu contraseña</h2>
+            <p>Está en el archivo <code>Data/acceso.pwd</code> del equipo donde corre Smart Agenda. Solo tendrás que ponerla una vez en este dispositivo.</p>
+        }
+        <form method="post" action="@AccesoEndpoints.Ruta">
+            <input type="hidden" name="volver" value="@Volver" />
+            <label for="contrasena">@(Ingles ? "Password" : "Contraseña")</label>
+            <input id="contrasena" name="contrasena" type="password" autocomplete="current-password" autofocus required />
+            @if (Error)
+            {
+                <p class="error">@(Ingles ? "Wrong password." : "Contraseña incorrecta.")</p>
+            }
+            <button type="submit">@(Ingles ? "Enter" : "Entrar")</button>
+        </form>
+    </main>
+</body>
+</html>
+
+@code {
+    [Parameter] public bool Ingles { get; set; }
+
+    [Parameter] public string Volver { get; set; } = "/";
+
+    [Parameter] public bool Error { get; set; }
+}

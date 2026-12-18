@@ -27,14 +27,7 @@ public static class MauiProgram
         // el modelo anterior y así cada frase tarda bastante menos en transcribirse.
         builder.Services.Configure<OpcionesVoz>(opciones => opciones.Decodificacion = EstrategiaDecodificacion.Greedy);
 
-        builder.Services.AddSingleton<TareaStorageService>();
-        builder.Services.AddSingleton<ParserLenguajeNaturalService>();
-        builder.Services.AddSingleton<GoogleCalendarService>();
-        builder.Services.AddSingleton<ICalendarioRemoto>(sp => sp.GetRequiredService<GoogleCalendarService>());
-        builder.Services.AddSingleton<SincronizacionService>();
-        builder.Services.AddSingleton<DeteccionVozService>();
-        builder.Services.AddSingleton<TranscripcionAudioService>();
-        builder.Services.AddScoped<LocalizationService>();
+        builder.Services.AddSmartAgendaCore();
 
         var app = builder.Build();
 
@@ -42,8 +35,8 @@ public static class MauiProgram
         // abrirla y tras cada cambio).
         app.Services.GetRequiredService<SincronizacionService>().IniciarPeriodica(TimeSpan.FromMinutes(5));
 
-        // El modelo de voz (~574 MB) solo se descarga solo si hay Wi-Fi; con datos móviles se
-        // descargará la primera vez que se use el dictado.
+        // El modelo de voz (~574 MB) solo se descarga al arrancar con Wi-Fi; con datos móviles,
+        // la primera vez que se use el dictado.
         if (Connectivity.Current.ConnectionProfiles.Contains(ConnectionProfile.WiFi))
         {
             var transcripcion = app.Services.GetRequiredService<TranscripcionAudioService>();
