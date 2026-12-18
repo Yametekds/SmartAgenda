@@ -98,7 +98,7 @@
         L.OnCambio += AlCambiarIdioma;
         Sync.OnCambios += AlSincronizar;
 
-        // Vuelta del inicio de sesión de Google en la web (ver /google/callback en Program.cs).
+        // Vuelta del inicio de sesión de Google en la web (ver InicioGoogle/GoogleEndpoints.cs).
         var consulta = new Uri(Navigation.Uri).Query;
         if (consulta.Contains("google=ok"))
         {

@@ -21,10 +21,8 @@ window.smartAgendaSpeech = {
     UMBRAL_VOZ: 0.01,
     SILENCIO_MAX_MS: 1500,
 
-    // Solo cancelación de eco (segura, estándar). noiseSuppression/autoGainControl se probaron y
-    // se quitaron: en pruebas reales, la voz llegaba cada vez más débil al VAD tras el primer uso
-    // — típico de que la supresión de ruido adaptativa del móvil se vuelve más agresiva con el
-    // tiempo y termina atenuando la propia voz, no solo el ruido de fondo.
+    // Solo cancelación de eco: con noiseSuppression y autoGainControl, el móvil atenúa la voz cada
+    // vez más tras el primer uso.
     RESTRICCIONES_AUDIO: {
         echoCancellation: true
     },
@@ -34,10 +32,8 @@ window.smartAgendaSpeech = {
             !!(window.AudioContext || window.webkitAudioContext);
     },
 
-    // Comprueba el permiso de micrófono y, si aún no se ha decidido ("prompt"), lo solicita
-    // activamente ahora mismo. Si el usuario ya lo bloqueó antes, el navegador no vuelve a
-    // preguntar (es una restricción de seguridad del propio navegador, no se puede forzar);
-    // en ese caso devolvemos 'denied' para que la app pueda avisar con un mensaje claro.
+    // Comprueba el permiso de micrófono y lo pide si aún no se ha decidido. Si ya se bloqueó, el
+    // navegador no vuelve a preguntar y se devuelve 'denied' para que la app lo explique.
     comprobarPermiso: async function () {
         if (!this.soportado()) return 'no-soportado';
 

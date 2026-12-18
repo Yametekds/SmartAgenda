@@ -6,11 +6,9 @@ using SmartAgenda.Models;
 namespace SmartAgenda.Services;
 
 /// <summary>
-/// Persistencia en JSON, un archivo por fecha. Toda operación de leer-modificar-escribir se hace
-/// entera dentro del mismo cerrojo (si no, dos cambios a la vez —dos pestañas, el móvil y el PC—
-/// podían leer la misma lista y el segundo en guardar borraba lo que añadió el primero), y cada
-/// escritura va primero a un archivo temporal que luego se renombra, para que un corte a mitad de
-/// escritura nunca deje el archivo del día a medias.
+/// Persistencia en JSON, un archivo por fecha. Cada lectura, cambio y escritura se hace dentro del
+/// mismo cerrojo para que dos cambios simultáneos no se pisen, y se escribe en un archivo temporal
+/// que luego se renombra para que un corte no deje el archivo a medias.
 /// </summary>
 public sealed class TareaStorageService : IDisposable
 {

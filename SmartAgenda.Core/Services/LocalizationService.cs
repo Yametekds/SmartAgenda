@@ -5,12 +5,8 @@ using SmartAgenda.Models;
 namespace SmartAgenda.Services;
 
 /// <summary>
-/// Traducción de los textos de la interfaz (español/inglés) y, de paso, el único punto de verdad
-/// sobre qué idioma está usando el usuario ahora mismo — el mismo valor que se le pasa al parser
-/// de lenguaje natural y a Whisper, para que dictado, interpretación e interfaz vayan siempre
-/// coordinados. Es "Scoped": cada circuito de Blazor Server (cada pestaña/usuario) tiene su propia
-/// instancia, así que MainLayout (donde está el selector) y Home (donde se usa) siempre comparten
-/// el mismo idioma sin necesidad de pasarlo manualmente entre componentes.
+/// Textos de la interfaz en español e inglés y el idioma actual, que también usan el analizador y
+/// Whisper. Es Scoped: cada circuito de Blazor tiene el suyo y todos sus componentes lo comparten.
 /// </summary>
 public class LocalizationService
 {
