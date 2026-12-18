@@ -1,19 +1,9 @@
 bin/
 obj/
-Data/credentials.json
-Data/google-token/
-Data/tareas/
-Data/modelo-voz/
-Data/semanas.json
-Data/dev-cert.pfx
-Data/dev-cert.cer
-Data/dev-cert.pwd
-Data/tailscale-cert.crt
-Data/tailscale-cert.key
-tests/**/bin/
-tests/**/obj/
-Data/acceso.pwd
-Data/claves-proteccion/
+
+# Datos locales de la app: tareas, credenciales y tokens de Google, certificados, contraseña de acceso
+# y modelos de voz. Nunca se suben.
+Data/
 
 # Clave de firma de la app Android
 *.keystore

@@ -1,6 +1,6 @@
 # Smart Agenda
 
-![.NET 9](https://img.shields.io/badge/.NET-9-512BD4?logo=dotnet&logoColor=white)
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
 ![Blazor Server](https://img.shields.io/badge/Blazor-Server-512BD4?logo=blazor&logoColor=white)
 ![C#](https://img.shields.io/badge/C%23-latest-239120?logo=csharp&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-installable-5A0FC8?logo=pwa&logoColor=white)
@@ -72,7 +72,7 @@ local: sin APIs de pago y sin servicios externos.
 
 | Capa | Tecnología |
 |---|---|
-| Interfaz / servidor | C# 13, .NET 9, Blazor Server (modo de renderizado interactivo en servidor) |
+| Interfaz / servidor | C# 14, .NET 10, Blazor Server (modo de renderizado interactivo en servidor) |
 | Integración con calendario | Google Calendar API v3, OAuth2 (`Google.Apis.*`) |
 | Voz a texto | [Whisper.net](https://github.com/sandrohanea/whisper.net) (inferencia local de Whisper, modelo "large-v3-turbo" cuantizado en Q5_0) |
 | Detección de actividad de voz | [Silero VAD](https://github.com/snakers4/silero-vad) vía `Microsoft.ML.OnnxRuntime` |
@@ -103,17 +103,14 @@ Blazor Server transmite de vuelta por la conexión SignalR.
 
 ## Puesta en marcha
 
-Desde dentro de esta carpeta (`C#/SmartAgenda`):
+Desde la raíz del repositorio:
 
 ```bash
-dotnet run
+dotnet run --project src/SmartAgenda.Web
 ```
 
-O desde la raíz del repositorio:
-
-```bash
-dotnet run --project "C#/SmartAgenda"
-```
+La app guarda sus datos (tareas, credenciales de Google, certificados y modelos de voz) en
+`src/SmartAgenda.Web/Data/`, que nunca se sube al repositorio.
 
 Abre la URL que indique la consola (por defecto `http://localhost:5203`).
 
@@ -190,7 +187,7 @@ Cada tarea se guarda en un archivo independiente por fecha dentro de
 
 ## App Android
 
-`SmartAgenda.Movil/` es una app Android hecha con .NET MAUI Blazor Hybrid.
+`src/SmartAgenda.Movil/` es una app Android hecha con .NET MAUI Blazor Hybrid.
 Usa los mismos componentes y servicios que la versión web, pero funciona
 entera en el móvil: sin servidor, sin Tailscale y sin contraseña. Funciona sin
 conexión y se sincroniza con tus otros dispositivos a través de Google
@@ -239,7 +236,7 @@ servidor doméstico siempre encendido**: una Raspberry Pi, un portátil
 viejo, un NAS, un sobremesa de repuesto, para que la agenda esté disponible
 24/7 sin depender de que tu PC principal esté encendido. Ahora mismo se
 ejecuta y se muestra desde una máquina de desarrollo, accedida de forma
-segura vía Tailscale; mover ese mismo montaje a una Raspberry Pi (.NET 9
+segura vía Tailscale; mover ese mismo montaje a una Raspberry Pi (.NET 10
 corre de forma nativa en ARM64 / Raspberry Pi OS de 64 bits) es cuestión de
 publicar la app allí y apuntar Tailscale hacia ella.
 
@@ -278,10 +275,10 @@ normal. Gratis para uso personal.
    ```powershell
    & "C:\Program Files\Tailscale\tailscale.exe" cert mi-servidor.tu-tailnet.ts.net
    ```
-5. Mueve los dos archivos generados (`*.crt` y `*.key`) a la carpeta `Data/`
-   de este proyecto, renombrándolos a `tailscale-cert.crt` y
+5. Mueve los dos archivos generados (`*.crt` y `*.key`) a la carpeta
+   `src/SmartAgenda.Web/Data/`, renombrándolos a `tailscale-cert.crt` y
    `tailscale-cert.key`.
-6. Arranca la app (`dotnet run`) y, con el móvil conectado a Tailscale (en
+6. Arranca la app (`dotnet run --project src/SmartAgenda.Web`) y, con el móvil conectado a Tailscale (en
    cualquier red, no hace falta estar en casa), entra a
    `https://mi-servidor.tu-tailnet.ts.net:7094`.
 
@@ -297,7 +294,7 @@ La app es una PWA instalable: en Chrome (Android), abre la URL de
 Tailscale, toca el menú **⋮** → **"Añadir a pantalla de inicio"**. Se crea
 un icono que abre la app a pantalla completa, sin barra de navegador ni
 volver a escribir la URL, el destino queda fijado en
-`wwwroot/manifest.webmanifest`.
+`src/SmartAgenda.Web/wwwroot/manifest.webmanifest`.
 
 ### Opción B: certificado autofirmado en tu red Wi-Fi local
 
@@ -323,7 +320,7 @@ en la **misma red Wi-Fi** que el servidor.
      New-NetFirewallRule -DisplayName "SmartAgenda HTTPS" -Direction Inbound -Protocol TCP -LocalPort 7094 -Action Allow -Profile Any
      ```
 
-3. **Arranca la app** (`dotnet run`).
+3. **Arranca la app** (`dotnet run --project src/SmartAgenda.Web`).
 
 4. **Instala el certificado como de confianza en el móvil**: sin esto, el
    móvil mostrará "sitio no seguro" y el micrófono seguirá bloqueado.
@@ -386,7 +383,7 @@ propias de Google Cloud (gratis, solo para tu uso personal).
 Renombra el archivo descargado a `credentials.json` y colócalo en:
 
 ```
-Data/credentials.json
+src/SmartAgenda.Web/Data/credentials.json
 ```
 
 (la carpeta `Data/` se crea automáticamente al ejecutar la app la primera
@@ -435,45 +432,45 @@ crea el evento en tu Google Calendar, sin pasos técnicos adicionales.
 
 ## Estructura del proyecto
 
-El código se divide en dos proyectos: `SmartAgenda.Core/` contiene todo lo que se comparte con la futura app Android (componentes, servicios, modelos, estilos y captura de audio), y el proyecto raíz es el host web (arranque, HTTPS, contraseña de acceso y redirección del inicio de sesión de Google).
+El código está en `src/`: `SmartAgenda.Core/` contiene todo lo que comparten la web y la app Android (componentes, servicios, modelos, estilos y captura de audio), `SmartAgenda.Web/` es el host web (arranque, HTTPS, contraseña de acceso y redirección del inicio de sesión de Google) y `SmartAgenda.Movil/` es la app Android.
 
-- `SmartAgenda.Core/Components/Pages/Home.razor`: interfaz principal (entrada de texto/voz,
+- `src/SmartAgenda.Core/Components/Pages/Home.razor`: interfaz principal (entrada de texto/voz,
   vista previa de eventos y vista semanal).
-- `SmartAgenda.Core/Services/ParserLenguajeNaturalService.cs`: único punto de interpretación
-  de lenguaje natural (texto y, tras transcribirse, también audio): detecta
+- `src/SmartAgenda.Core/Services/ParserLenguajeNaturalService.cs`: único punto de interpretación
+  de lenguaje natural (las reglas de cada idioma están en `Services/Parser/`) (texto y, tras transcribirse, también audio): detecta
   uno o varios eventos, fechas explícitas y relativas, y contexto temporal
   compartido entre ellos, tanto en español como en inglés.
-- `SmartAgenda.Core/Services/LocalizationService.cs`: traducción de los textos de la
+- `src/SmartAgenda.Core/Services/LocalizationService.cs`: traducción de los textos de la
   interfaz (ES/EN) y único punto de verdad sobre el idioma seleccionado.
-- `SmartAgenda.Core/Services/TareaStorageService.cs`: guarda/lee las tareas en JSON, un
+- `src/SmartAgenda.Core/Services/TareaStorageService.cs`: guarda/lee las tareas en JSON, un
   archivo por fecha exacta, y el nombre personalizado de cada semana.
-- `SmartAgenda.Core/Services/GoogleCalendarService.cs`: autenticación OAuth2
+- `src/SmartAgenda.Core/Services/GoogleCalendarService.cs`: autenticación OAuth2
   (redirección del navegador a `/google/callback`) y lectura/escritura de
   eventos en Google Calendar.
-- `SmartAgenda.Core/Services/Sincronizacion/`: sincronización en los dos
+- `src/SmartAgenda.Core/Services/Sincronizacion/`: sincronización en los dos
   sentidos entre este dispositivo y Google Calendar (cola sin conexión,
   borrados, gana el cambio más reciente).
-- `Services/AccesoService.cs`: contraseña de acceso para otros
+- `src/SmartAgenda.Web/Acceso/`: contraseña de acceso para otros
   dispositivos y su página de entrada (`/acceso`).
-- `SmartAgenda.Core/Services/DeteccionVozService.cs`: filtro previo que descarta audio sin
+- `src/SmartAgenda.Core/Services/DeteccionVozService.cs`: filtro previo que descarta audio sin
   voz real (música, ruido, silencio) con Silero VAD, antes de llamar a
   Whisper.
-- `SmartAgenda.Core/Services/TranscripcionAudioService.cs`: transcribe el audio grabado a
+- `src/SmartAgenda.Core/Services/TranscripcionAudioService.cs`: transcribe el audio grabado a
   texto con Whisper, ejecutado localmente (descarga el modelo en segundo
   plano la primera vez a `Data/modelo-voz/` y comprueba su huella SHA-256).
-- `SmartAgenda.Core/Services/ModeloVoz.cs`: configuración del modelo de voz (sección `Voz`
+- `src/SmartAgenda.Core/Services/ModeloVoz.cs`: configuración del modelo de voz (sección `Voz`
   de `appsettings.json`), catálogo de modelos con tamaños y huellas, y el
   vocabulario de agenda que se le da a Whisper como contexto.
-- `SmartAgenda.Core/wwwroot/js/speech.js`: graba audio en el navegador (APIs estándar,
+- `src/SmartAgenda.Core/wwwroot/js/speech.js`: graba audio en el navegador (APIs estándar,
   soportadas en cualquier navegador) y se lo pasa a .NET como flujo por la propia conexión de Blazor (sin petición HTTP aparte, así también funciona dentro de la app Android); el
   texto resultante entra por el mismo flujo que si se hubiera escrito a
   mano. También detecta el silencio para detener sola la grabación.
 - `scripts/generar-certificado-lan.ps1`: genera el certificado autofirmado
   para usar la app desde el móvil por Wi-Fi local (Opción B más arriba).
-- `Program.cs`: si existe un certificado de Tailscale o uno autofirmado en
+- `src/SmartAgenda.Web/Hosting/CertificadoHttps.cs`: si existe un certificado de Tailscale o uno autofirmado en
   `Data/`, configura Kestrel para escuchar en todas las interfaces de red
   (no solo `localhost`) con ese certificado.
-- `wwwroot/manifest.webmanifest` + `wwwroot/service-worker.js`: hacen la
+- `src/SmartAgenda.Web/wwwroot/manifest.webmanifest` + `service-worker.js`: hacen la
   app instalable como PWA ("Añadir a pantalla de inicio" en el móvil).
 - `tests/SmartAgenda.Tests/`: tests xUnit del parser (español e inglés) y
   del almacenamiento; GitHub Actions los ejecuta en cada push.
