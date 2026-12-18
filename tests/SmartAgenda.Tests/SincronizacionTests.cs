@@ -20,7 +20,7 @@ internal sealed class CalendarioFalso : ICalendarioRemoto
     public Task<string> GuardarAsync(TareaItem tarea, CancellationToken ct = default)
     {
         if (SinRed) throw new HttpRequestException("sin red");
-        var id = tarea.GoogleEventId is { } existente && Eventos.ContainsKey(existente) && !Eventos[existente].Cancelado
+        var id = tarea.GoogleEventId is { } existente && Eventos.TryGetValue(existente, out var actual) && !actual.Cancelado
             ? existente
             : $"ev{++_siguienteId}";
         Eventos[id] = new EventoRemoto

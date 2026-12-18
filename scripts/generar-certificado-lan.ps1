@@ -20,7 +20,7 @@ if (-not $ip) {
 
 Write-Output "IP local detectada: $ip"
 
-$certDir = Join-Path $PSScriptRoot "..\Data"
+$certDir = Join-Path $PSScriptRoot "..\src\SmartAgenda.Web\Data"
 New-Item -ItemType Directory -Force -Path $certDir | Out-Null
 
 $existente = Get-ChildItem "Cert:\CurrentUser\My" | Where-Object { $_.FriendlyName -eq "SmartAgenda Dev Cert" }
