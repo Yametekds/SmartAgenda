@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
@@ -161,7 +162,7 @@ public sealed class TranscripcionAudioService : IDisposable
         // Primera vez: descarga el modelo una sola vez a Data/modelo-voz/, comprobando su huella
         // SHA-256 antes de darlo por bueno. Si la descarga se corta o llega alterada, no se usa.
         _logger.LogInformation("Descargando el modelo de voz {Modelo} (~{Mb} MB). Solo ocurre la primera vez.",
-            Path.GetFileName(_modeloPath), ModeloVoz.TamanoMb(_opciones.Modelo, _opciones.Cuantizacion)?.ToString() ?? "?");
+            Path.GetFileName(_modeloPath), ModeloVoz.TamanoMb(_opciones.Modelo, _opciones.Cuantizacion)?.ToString(CultureInfo.InvariantCulture) ?? "?");
 
         using var httpClient = new HttpClient { Timeout = TimeSpan.FromMinutes(30) };
         var descargador = new WhisperGgmlDownloader(httpClient);

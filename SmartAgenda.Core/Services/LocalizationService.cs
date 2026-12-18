@@ -1,4 +1,5 @@
-﻿using Microsoft.JSInterop;
+using System.Globalization;
+using Microsoft.JSInterop;
 using SmartAgenda.Models;
 
 namespace SmartAgenda.Services;
@@ -76,7 +77,7 @@ public class LocalizationService
             return clave;
         }
         var plantilla = Actual == Idioma.En ? par.En : par.Es;
-        return args.Length == 0 ? plantilla : string.Format(plantilla, args);
+        return args.Length == 0 ? plantilla : string.Format(CultureInfo.GetCultureInfo(Actual == Idioma.En ? "en" : "es"), plantilla, args);
     }
 
     /// <summary>

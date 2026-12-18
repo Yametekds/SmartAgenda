@@ -93,7 +93,7 @@
         procesando = true;
         try
         {
-            var eventos = Parser.ParsearMultiple(textoEntrada, L.Actual, semanaInicio: SemanaInicio);
+            var eventos = Parser.ParsearMultiple(textoEntrada, L.Actual);
             if (eventos.Count == 0)
             {
                 await OnMensaje.InvokeAsync(L.T("mensaje.sinEventos"));

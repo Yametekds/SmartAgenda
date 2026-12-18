@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using SmartAgenda.Models;
@@ -234,7 +235,7 @@ public sealed class TareaStorageService : IDisposable
         try
         {
             var nombres = await LeerAsync<Dictionary<string, string>>(_rutaSemanas) ?? new Dictionary<string, string>();
-            return nombres.TryGetValue(lunes.ToString("yyyy-MM-dd"), out var nombre) && !string.IsNullOrWhiteSpace(nombre)
+            return nombres.TryGetValue(lunes.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), out var nombre) && !string.IsNullOrWhiteSpace(nombre)
                 ? nombre
                 : null;
         }
@@ -251,7 +252,7 @@ public sealed class TareaStorageService : IDisposable
         {
             var nombres = await LeerAsync<Dictionary<string, string>>(_rutaSemanas) ?? new Dictionary<string, string>();
 
-            var clave = lunes.ToString("yyyy-MM-dd");
+            var clave = lunes.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             if (string.IsNullOrWhiteSpace(nombre))
             {
                 nombres.Remove(clave);

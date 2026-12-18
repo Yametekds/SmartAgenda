@@ -62,7 +62,7 @@ public class AccesoService
 
     /// <summary>Solo rutas de esta misma app, para que "volver" no sirva para redirigir a otra web.</summary>
     public static string RutaDeVueltaSegura(string? volver) =>
-        !string.IsNullOrEmpty(volver) && volver.StartsWith('/') && !volver.StartsWith("//") && !volver.StartsWith("/\\")
+        !string.IsNullOrEmpty(volver) && volver.StartsWith('/') && !volver.StartsWith("//", StringComparison.Ordinal) && !volver.StartsWith("/\\", StringComparison.Ordinal)
             ? volver
             : "/";
 

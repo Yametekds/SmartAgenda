@@ -1,3 +1,4 @@
+using System.Globalization;
 using Google.Apis.Auth.OAuth2;
 using Google.Apis.Auth.OAuth2.Flows;
 using Google.Apis.Calendar.v3;
@@ -191,8 +192,8 @@ public sealed class GoogleCalendarService : ICalendarioRemoto, IDisposable
         }
         else
         {
-            evento.Start = new EventDateTime { Date = tarea.Fecha.ToString("yyyy-MM-dd") };
-            evento.End = new EventDateTime { Date = tarea.Fecha.AddDays(1).ToString("yyyy-MM-dd") };
+            evento.Start = new EventDateTime { Date = tarea.Fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) };
+            evento.End = new EventDateTime { Date = tarea.Fecha.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) };
         }
 
         evento.ExtendedProperties ??= new Event.ExtendedPropertiesData();
