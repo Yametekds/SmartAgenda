@@ -14,7 +14,7 @@ namespace SmartAgenda.Services.Sincronizacion;
 /// </list>
 /// Si la misma tarea cambió en dos sitios, gana el cambio más reciente.
 /// </summary>
-public class SincronizacionService : IDisposable
+public sealed class SincronizacionService : IDisposable
 {
     /// <summary>Ventana de fechas que se sincroniza: desde unas semanas atrás hasta un año vista.</summary>
     public static readonly int DiasAtras = 60;
@@ -69,9 +69,11 @@ public class SincronizacionService : IDisposable
     {
         if (!_remoto.Disponible) return;
 
-        var anterior = Interlocked.Exchange(ref _esperaCambio, new CancellationTokenSource());
+        var nueva = new CancellationTokenSource();
+        var anterior = Interlocked.Exchange(ref _esperaCambio, nueva);
         anterior?.Cancel();
-        var token = _esperaCambio!.Token;
+        anterior?.Dispose();
+        var token = nueva.Token;
         _ = Task.Run(async () =>
         {
             try
@@ -304,6 +306,8 @@ public class SincronizacionService : IDisposable
     public void Dispose()
     {
         _periodica?.Dispose();
-        _esperaCambio?.Cancel();
+        var espera = Interlocked.Exchange(ref _esperaCambio, null);
+        espera?.Cancel();
+        espera?.Dispose();
     }
 }

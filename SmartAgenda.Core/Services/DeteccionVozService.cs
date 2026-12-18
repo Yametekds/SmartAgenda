@@ -5,21 +5,22 @@ using Microsoft.ML.OnnxRuntime.Tensors;
 namespace SmartAgenda.Services;
 
 /// <summary>
-/// Detecta si un audio contiene voz humana real, usando Silero VAD
-/// (https://github.com/snakers4/silero-vad) ejecutado localmente vía ONNX Runtime — sin API key,
-/// sin cuenta externa, sin coste. Se usa como filtro antes de Whisper: si no hay voz (música de
-/// fondo, ruido, silencio...), no tiene sentido transcribir y arriesgarse a que Whisper
-/// "alucine" texto a partir de audio no hablado.
+/// Detecta si un audio contiene voz con Silero VAD (https://github.com/snakers4/silero-vad),
+/// ejecutado en local con ONNX Runtime. Filtra el audio antes de Whisper para que no invente
+/// texto a partir de música, ruido o silencio.
 /// </summary>
-public class DeteccionVozService
+public sealed class DeteccionVozService : IDisposable
 {
     private const int SampleRate = 16000;
-    private const int TamanoVentana = 512; // muestras por ventana a 16kHz, el tamaño con el que se entrenó Silero VAD
-    // 0.5 es el umbral "de manual" de Silero VAD, pensado para audio limpio bien grabado. Con
-    // micrófono de móvil + nuestra canalización más simple, la voz real medida en pruebas reales
-    // se quedaba muy por debajo (máximos de 0.02-0.24 en grabaciones que sí tenían voz) — así que
-    // se baja a un valor acorde a esos datos, no al ideal teórico.
+
+    // Tamaño de ventana con el que se entrenó Silero VAD a 16 kHz.
+    private const int TamanoVentana = 512;
+
+    // El umbral recomendado es 0.5, pero con el micrófono del móvil la voz real no pasaba de 0.24.
     private const float UmbralVoz = 0.2f;
+
+    private const string UrlModelo = "https://raw.githubusercontent.com/snakers4/silero-vad/v6.3/src/silero_vad/data/silero_vad.onnx";
+    private const string Sha256Modelo = "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31";
 
     private readonly string _modeloPath;
     private readonly SemaphoreSlim _lock = new(1, 1);
@@ -30,7 +31,7 @@ public class DeteccionVozService
     {
         var dir = Path.Combine(rutas.CarpetaDatos, "modelo-voz");
         Directory.CreateDirectory(dir);
-        _modeloPath = Path.Combine(dir, "silero-vad.onnx");
+        _modeloPath = Path.Combine(dir, "silero-vad-v6.3.onnx");
         _logger = logger;
     }
 
@@ -93,16 +94,32 @@ public class DeteccionVozService
         }
     }
 
+    public void Dispose()
+    {
+        _sesion?.Dispose();
+        _lock.Dispose();
+    }
+
     private async Task AsegurarModeloAsync()
     {
         if (File.Exists(_modeloPath)) return;
 
-        // Primera vez: descarga el modelo (~2 MB) una sola vez y lo deja en Data/modelo-voz/.
         using var httpClient = new HttpClient();
-        var bytes = await httpClient.GetByteArrayAsync(
-            "https://github.com/snakers4/silero-vad/raw/master/src/silero_vad/data/silero_vad.onnx");
+        await using var descarga = await httpClient.GetStreamAsync(new Uri(UrlModelo));
         var temporal = _modeloPath + ".tmp";
-        await File.WriteAllBytesAsync(temporal, bytes);
-        File.Move(temporal, _modeloPath, overwrite: true);
+        try
+        {
+            await using (var archivo = File.Create(temporal))
+            {
+                await ModeloVoz.CopiarVerificandoAsync(descarga, archivo, Sha256Modelo);
+            }
+
+            File.Move(temporal, _modeloPath, overwrite: true);
+        }
+        catch
+        {
+            File.Delete(temporal);
+            throw;
+        }
     }
 }

@@ -11,7 +11,7 @@ namespace SmartAgenda.Services;
 /// escritura va primero a un archivo temporal que luego se renombra, para que un corte a mitad de
 /// escritura nunca deje el archivo del día a medias.
 /// </summary>
-public class TareaStorageService
+public sealed class TareaStorageService : IDisposable
 {
     private static readonly JsonSerializerOptions OpcionesJson = new() { WriteIndented = true };
 
@@ -299,4 +299,6 @@ public class TareaStorageService
         await File.WriteAllTextAsync(temporal, JsonSerializer.Serialize(datos, OpcionesJson));
         File.Move(temporal, ruta, overwrite: true);
     }
+
+    public void Dispose() => _lock.Dispose();
 }

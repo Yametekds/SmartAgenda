@@ -2,19 +2,17 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.ML.OnnxRuntime;
 using Whisper.net;
 using Whisper.net.Ggml;
 
 namespace SmartAgenda.Services;
 
 /// <summary>
-/// Transcribe audio a texto usando Whisper (modelo de IA de código abierto) ejecutado
-/// localmente en este mismo servidor: sin API key, sin cuenta externa y sin coste por uso.
-/// Así el dictado por voz funciona desde cualquier navegador (solo necesita grabar audio,
-/// algo que sí está soportado casi universalmente), en vez de depender del reconocimiento
-/// de voz propio de cada navegador.
+/// Transcribe audio con Whisper en local, sin servicios externos. El navegador solo graba el
+/// audio, así que el dictado no depende del reconocimiento de voz de cada navegador.
 /// </summary>
-public class TranscripcionAudioService
+public sealed class TranscripcionAudioService : IDisposable
 {
     private readonly string _modeloDir;
     private readonly string _modeloPath;
@@ -24,12 +22,8 @@ public class TranscripcionAudioService
     private readonly ILogger<TranscripcionAudioService> _logger;
     private WhisperFactory? _factory;
 
-    // Cuando no detecta voz real (música de fondo, aplausos, ruido...), Whisper no transcribe
-    // nada "hablado": en vez de eso devuelve una anotación entre corchetes o paréntesis como
-    // "[Music]", "[Música]" o "(ruido)". Un dictado de verdad nunca contiene esos símbolos, así
-    // que se eliminan antes de tratar el resultado como una posible tarea. Esto queda como red de
-    // seguridad adicional al filtro de voz (DeteccionVozService), que ya descarta la mayoría de
-    // estos casos antes de siquiera llamar a Whisper.
+    // Sin voz, Whisper devuelve anotaciones como "[Music]" o "(ruido)". Un dictado nunca las
+    // lleva, así que se quitan por si alguna pasa el filtro de voz.
     private static readonly Regex RegexEtiquetaNoHablada = new(@"\[[^\]]{0,60}\]|\([^)]{0,60}\)", RegexOptions.IgnoreCase);
 
     public TranscripcionAudioService(IRutasApp rutas, IOptions<OpcionesVoz> opciones, DeteccionVozService deteccionVoz, ILogger<TranscripcionAudioService> logger)
@@ -63,30 +57,10 @@ public class TranscripcionAudioService
 
     public async Task<string> TranscribirAsync(Stream audioWav, string idiomaWhisper = "es")
     {
-        // Filtro previo de voz: TEMPORALMENTE en modo "solo diagnóstico" — se registra lo que
-        // detecta pero NO bloquea la transcripción. Se está calibrando el umbral con datos reales
-        // (ver logs); hasta tenerlo ajustado, es preferible dejar pasar algún falso "sin voz" de
-        // Whisper antes que bloquear dictados que sí tenían voz real.
-        try
+        if (!await TieneVozAsync(audioWav))
         {
-            audioWav.Position = 0;
-            var muestras = LeerMuestrasWav(audioWav);
-
-            double suma = 0;
-            var pico = 0f;
-            foreach (var m in muestras)
-            {
-                suma += (double)m * m;
-                if (Math.Abs(m) > pico) pico = Math.Abs(m);
-            }
-            var rms = muestras.Length > 0 ? Math.Sqrt(suma / muestras.Length) : 0;
-            _logger.LogInformation("Audio: RMS={Rms:F4}, pico={Pico:F4} (de 0 a 1)", rms, pico);
-
-            await _deteccionVoz.TieneVozAsync(muestras);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "No se pudo ejecutar el filtro de detección de voz; se continúa sin él.");
+            _logger.LogInformation("No se ha detectado voz en el audio; no se transcribe.");
+            return string.Empty;
         }
 
         await _lock.WaitAsync();
@@ -125,6 +99,27 @@ public class TranscripcionAudioService
         finally
         {
             _lock.Release();
+        }
+    }
+
+    public void Dispose()
+    {
+        _factory?.Dispose();
+        _lock.Dispose();
+    }
+
+    /// <summary>Si el filtro de voz falla, se transcribe igualmente y decide Whisper.</summary>
+    private async Task<bool> TieneVozAsync(Stream audioWav)
+    {
+        try
+        {
+            audioWav.Position = 0;
+            return await _deteccionVoz.TieneVozAsync(LeerMuestrasWav(audioWav));
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or HttpRequestException or OnnxRuntimeException)
+        {
+            _logger.LogWarning(ex, "No se pudo ejecutar el filtro de voz; se transcribe sin él.");
+            return true;
         }
     }
 

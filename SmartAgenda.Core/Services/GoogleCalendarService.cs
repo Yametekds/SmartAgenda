@@ -11,7 +11,7 @@ using SmartAgenda.Services.Sincronizacion;
 
 namespace SmartAgenda.Services;
 
-public class GoogleCalendarService : ICalendarioRemoto
+public sealed class GoogleCalendarService : ICalendarioRemoto, IDisposable
 {
     public const string RutaConectar = "/google/conectar";
     public const string RutaCallback = "/google/callback";
@@ -53,9 +53,8 @@ public class GoogleCalendarService : ICalendarioRemoto
     public bool EstaConectado => _servicio != null || Directory.Exists(_tokenStorePath) && Directory.EnumerateFiles(_tokenStorePath).Any();
 
     /// <summary>
-    /// URL del inicio de sesión de Google. El navegador del usuario (el del móvil o el del PC, el que
-    /// esté usando la app) va ahí y Google le devuelve a <paramref name="redirectUri"/> con un código.
-    /// Antes se abría un navegador en el servidor, que desde el móvil nunca llegaba a verse.
+    /// URL del inicio de sesión de Google. El navegador del usuario va ahí y Google le devuelve a
+    /// <paramref name="redirectUri"/> con un código.
     /// </summary>
     public string CrearUrlAutorizacion(string redirectUri, string state)
     {
@@ -316,5 +315,11 @@ public class GoogleCalendarService : ICalendarioRemoto
         {
             return null;
         }
+    }
+
+    public void Dispose()
+    {
+        _servicio?.Dispose();
+        _flujo?.Dispose();
     }
 }
